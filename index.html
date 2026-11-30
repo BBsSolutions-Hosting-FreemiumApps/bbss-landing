@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BBsSolutions – AI Agents & Automatisering</title>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <style>
     :root {
       --gold: #d4af37;
@@ -223,6 +224,76 @@
       display: block;
       border: none;
     }
+    .contact {
+      padding: 5rem 2rem;
+      background: var(--cream);
+    }
+    .contact h2 {
+      text-align: center;
+      font-size: 2rem;
+      margin-bottom: 1rem;
+      color: var(--ink);
+    }
+    .contact h2 span { color: var(--gold-dark); }
+    .contact > p {
+      text-align: center;
+      color: var(--ink-dim);
+      margin-bottom: 2.5rem;
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .contact__form {
+      max-width: 560px;
+      margin: 0 auto;
+      background: var(--white);
+      padding: 2rem;
+      border-radius: 20px;
+      border: 1px solid #eee;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .contact__label {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+    .contact__input, .contact__tekst {
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      border: 1px solid #ddd;
+      font: inherit;
+      background: var(--cream-light);
+      color: var(--ink);
+      width: 100%;
+    }
+    .contact__input:focus, .contact__tekst:focus {
+      outline: none;
+      border-color: var(--gold);
+    }
+    .contact__honeypot {
+      position: absolute;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+    .contact__knop {
+      border: none;
+      cursor: pointer;
+    }
+    .contact__knop:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    .contact__melding {
+      min-height: 1.5em;
+      margin: 0;
+      font-size: 0.95rem;
+    }
+    .contact__melding--fout { color: #b00020; }
+    .contact__melding--goed { color: #0a7a3d; }
     footer {
       background: var(--ink);
       color: #aaa;
@@ -241,6 +312,8 @@
       .widget-phone { width: 100%; max-width: 320px; }
       .cta-group { flex-direction: column; gap: 0.75rem; }
       .btn { width: 100%; text-align: center; }
+      .contact { padding: 3rem 1.5rem; }
+      .contact__form { padding: 1.5rem; }
     }
   </style>
 </head>
@@ -305,9 +378,98 @@
       </div>
     </div>
   </section>
+  <section class="contact" id="contact">
+    <h2>Neem <span>contact op</span></h2>
+    <p>Vertel kort over uw plannen met AI of automatisering. Wij beoordelen uw aanvraag en nemen persoonlijk contact met u op.</p>
+    <form id="lead-form" class="contact__form">
+      <label class="contact__label" for="naam">Naam</label>
+      <input class="contact__input" type="text" id="naam" name="naam" maxlength="100" autocomplete="name" required>
+      <label class="contact__label" for="email">E-mailadres</label>
+      <input class="contact__input" type="email" id="email" name="email" maxlength="100" autocomplete="email" required>
+      <label class="contact__label" for="bedrijf">Bedrijf (optioneel)</label>
+      <input class="contact__input" type="text" id="bedrijf" name="bedrijf" maxlength="100" autocomplete="organization">
+      <label class="contact__label" for="boodschap">Uw bericht</label>
+      <textarea class="contact__tekst" id="boodschap" name="boodschap" rows="5" maxlength="1000" required></textarea>
+      <input class="contact__honeypot" type="text" id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="contact__turnstile cf-turnstile" data-sitekey="0x4AAAAAAGaRlwRFHNh3qhFh" data-theme="light" data-language="nl"></div>
+      <button class="btn btn-primary contact__knop" id="lead-knop" type="submit">Verstuur aanvraag</button>
+      <p class="contact__melding" id="contact-melding" role="status" aria-live="polite"></p>
+    </form>
+  </section>
   <footer>
     <p>&copy; 2026 BBsSolutions. Gebouwd met Cloudflare Workers &amp; AI.</p>
     <p style="margin-top: 0.5rem;"><a href="#">Privacy</a> · <a href="#">Contact</a></p>
   </footer>
+  <script>
+    (function () {
+      'use strict';
+      var form = document.getElementById('lead-form');
+      var melding = document.getElementById('contact-melding');
+      var knop = document.getElementById('lead-knop');
+      if (!form || !melding || !knop) { return; }
+      function toon(tekst, goed) {
+        melding.textContent = tekst;
+        melding.className = goed ? 'contact__melding contact__melding--goed' : 'contact__melding contact__melding--fout';
+      }
+      var beloftes = {
+        heet: 'Wij nemen uiterlijk binnen één werkdag contact met u op.',
+        warm: 'Wij nemen binnen twee werkdagen contact met u op.',
+        koud: 'Wij bekijken uw bericht en nemen indien passend contact met u op.'
+      };
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        melding.textContent = '';
+        melding.className = 'contact__melding';
+        var gegevens = {
+          naam: form.naam.value.trim(),
+          email: form.email.value.trim(),
+          bedrijf: form.bedrijf.value.trim(),
+          boodschap: form.boodschap.value.trim(),
+          website: form.website.value
+        };
+        var tokenVeld = form.querySelector('[name="cf-turnstile-response"]');
+        gegevens['cf-turnstile-response'] = tokenVeld ? tokenVeld.value : '';
+        if (!gegevens.naam || !gegevens.email || !gegevens.boodschap) {
+          toon('Controleer de ingevulde gegevens: naam, een geldig e-mailadres en een bericht zijn verplicht.', false);
+          return;
+        }
+        knop.disabled = true;
+        knop.textContent = 'Versturen...';
+        fetch('/api/lead', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(gegevens)
+        }).then(function (antwoord) {
+          return antwoord.json().then(function (inhoud) {
+            return { status: antwoord.status, body: inhoud };
+          });
+        }).then(function (uitkomst) {
+          if (uitkomst.status === 200) {
+            var label = uitkomst.body && uitkomst.body.label;
+            if (label && beloftes[label]) {
+              toon('Bedankt! Uw bericht is verzonden. Beoordeling: ' + label + '. ' + beloftes[label], true);
+            } else {
+              toon('Bedankt! Uw bericht is verzonden. Wij nemen contact met u op.', true);
+            }
+            form.reset();
+          } else if (uitkomst.status === 400) {
+            toon('Controleer de ingevulde gegevens: naam, een geldig e-mailadres en een bericht zijn verplicht.', false);
+          } else if (uitkomst.status === 403) {
+            toon('De botverificatie is niet gelukt. Voltooi de verificatie en probeer het opnieuw.', false);
+          } else if (uitkomst.status === 429) {
+            toon('Er zijn te veel aanvragen verzonden. Probeer het over een minuut opnieuw.', false);
+          } else {
+            toon('Er ging iets mis bij het verzenden. Probeer het later opnieuw.', false);
+          }
+        }).catch(function () {
+          toon('Er ging iets mis bij het verzenden. Probeer het later opnieuw.', false);
+        }).then(function () {
+          if (window.turnstile) { window.turnstile.reset(); }
+          knop.disabled = false;
+          knop.textContent = 'Verstuur aanvraag';
+        });
+      });
+    })();
+  </script>
 </body>
 </html>
